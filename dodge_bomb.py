@@ -74,11 +74,32 @@ def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
 
     return bb_imgs, bb_accs
 
+#3.飛ぶ方向に従ってこうかとん画像を切り替える
+def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
+    """移動量をキー、対応する向きのこうかとん画像を値とする辞書を返す。"""
+    left_img = pg.image.load("fig/3.png").convert_alpha()
+    right_img = pg.transform.flip(left_img, True, False)
+
+    return {
+        (0, 0): pg.transform.rotozoom(left_img, 0, 0.9),       # 停止
+        (-5, 0): pg.transform.rotozoom(left_img, 0, 0.9),      # 左
+        (+5, 0): pg.transform.rotozoom(right_img, 0, 0.9),     # 右
+        (0, -5): pg.transform.rotozoom(right_img, 90, 0.9),    # 上
+        (0, +5): pg.transform.rotozoom(right_img, -90, 0.9),   # 下
+        (-5, -5): pg.transform.rotozoom(left_img, -45, 0.9),   # 左上
+        (-5, +5): pg.transform.rotozoom(left_img, 45, 0.9),    # 左下
+        (+5, -5): pg.transform.rotozoom(right_img, 45, 0.9),   # 右上
+        (+5, +5): pg.transform.rotozoom(right_img, -45, 0.9),  # 右下
+    }
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     bg_img = pg.image.load("fig/pg_bg.jpg")    
-    kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
+    #3.飛ぶ方向に従ってこうかとん画像を切り替える
+    kk_imgs = get_kk_imgs()
+    kk_img = kk_imgs[(0, 0)]
+
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
 
@@ -96,9 +117,7 @@ def main():
         for event in pg.event.get():
             if event.type == pg.QUIT: 
                 return
-
-        
-            
+           
         screen.blit(bg_img, [0, 0]) 
 
         key_lst = pg.key.get_pressed()
@@ -116,6 +135,11 @@ def main():
                 sum_mv[0] += mv[0] #横移動
                 sum_mv[1] += mv[1] #縦移動量
 
+        #3.飛ぶ方向に従ってこうかとん画像を切り替える
+        kk_img = kk_imgs[tuple(sum_mv)]
+        kk_rct = kk_img.get_rect(center=kk_rct.center)
+        kk_rct.clamp_ip(screen.get_rect())
+        
         kk_rct.move_ip(sum_mv)
 
         if check_bound(kk_rct) != (True, True):

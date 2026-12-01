@@ -1,5 +1,6 @@
 import os
 import random
+import math
 import sys
 import pygame as pg
 
@@ -92,6 +93,23 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
         (+5, +5): pg.transform.rotozoom(right_img, -45, 0.9),  # 右下
     }
 
+#4.追従型爆弾
+def calc_orientation(
+    org: pg.Rect, dst: pg.Rect, current_xy: tuple[float, float]
+)-> tuple[float, float]:
+    """爆弾からこうかとんに向かう速度を返す。距離が300未満なら今の速度で保つ"""
+    dx = dst.centerx - org.centerx
+    dy = dst.centery - org.centery
+    distance = math.hypot(dx, dy)
+
+    #近くまで来たら向きを変えず、こうかとんがかわせるようにする
+    if distance < 300:
+        return current_xy
+    
+    #元速度(+5, +5)と同じ速さで、こうかとんの方向に進む
+    speed = math.sqrt(5 ** 2 + 5 ** 2)
+    return speed * dx / distance, speed *dy / distance
+    
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -157,6 +175,8 @@ def main():
         bb_rct = bb_img.get_rect(center=bb_rct.center)
         bb_rct.clamp_ip(screen.get_rect())
 
+        #4.追従型爆弾
+        vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))
         bb_rct.move_ip(
             round(vx * bb_accs[level]),
             round(vy * bb_accs[level]),

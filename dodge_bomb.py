@@ -26,6 +26,37 @@ def check_bound(rct: pg.Rect) -> tuple[bool, bool]:
         tate = False
     return yoko, tate
 
+#1.ゲームオーバー画面
+def gameover(screen: pg.Surface) -> None:
+    """画面を暗くし、泣いているこうかとんとGame Overを5秒間表示する。"""
+    # 衝突した瞬間のゲーム画面に、半透明の黒い画面を重ねる
+    shade = pg.Surface(screen.get_size())
+    shade.fill((0, 0, 0))
+    shade.set_alpha(180)
+    screen.blit(shade, (0, 0))
+
+    # 画面の中央に白い文字を表示する
+    font = pg.font.Font(None, 90)
+    text_img = font.render("Game Over", True, (255, 255, 255))
+    text_rct = text_img.get_rect(center=screen.get_rect().center)
+    screen.blit(text_img, text_rct)
+
+    # 文字の左右に、泣いているこうかとんを表示する
+    cry_img = pg.image.load("fig/8.png").convert_alpha()
+    left_rct = cry_img.get_rect(midright=(text_rct.left - 20, text_rct.centery))
+    right_rct = cry_img.get_rect(midleft=(text_rct.right + 20, text_rct.centery))
+    screen.blit(cry_img, left_rct)
+    screen.blit(cry_img, right_rct)
+    pg.display.update()
+
+    # 表示中でも、閉じるボタンを押せば終了できる
+    clock = pg.time.Clock()
+    end_time = pg.time.get_ticks() + 5000
+    while pg.time.get_ticks() < end_time:
+        for event in pg.event.get():
+            if event.type == pg.QUIT:
+                return
+        clock.tick(30)
 
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
@@ -50,9 +81,7 @@ def main():
             if event.type == pg.QUIT: 
                 return
 
-        if kk_rct.colliderect(bb_rct):  # こうかとんと爆弾がぶつかったら
-            print("ゲームオーバー")
-            return  # ゲームオーバー
+        
             
         screen.blit(bg_img, [0, 0]) 
 
@@ -88,6 +117,12 @@ def main():
             vy *= -1  # vyの符号を反転させる
 
         screen.blit(bb_img, bb_rct)  # 爆弾の描画
+
+        #1.ゲームオーバー画面
+        if kk_rct.colliderect(bb_rct):  # こうかとんと爆弾がぶつかったら
+                    print("ゲームオーバー")
+                    gameover(screen)
+                    return  # ゲームオーバー
 
         pg.display.update()
         tmr += 1

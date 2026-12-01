@@ -193,9 +193,9 @@ def main():
 
         #1.ゲームオーバー画面
         if kk_rct.colliderect(bb_rct):  # こうかとんと爆弾がぶつかったら
-                    print("ゲームオーバー")
-                    gameover(screen)
-                    return  # ゲームオーバー
+            print("ゲームオーバー")
+            gameover(screen)
+            return  # ゲームオーバー
 
         pg.display.update()
         tmr += 1

@@ -58,6 +58,22 @@ def gameover(screen: pg.Surface) -> None:
                 return
         clock.tick(30)
 
+#2.時間とともに爆弾が拡大，加速する
+def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
+    """10段階の爆弾画像と、それぞれの段階で使う速度倍率を返す。"""
+    bb_imgs = []
+    bb_accs = []
+
+    for scale in range(1, 11):
+        radius = 10 * scale
+        bb_img = pg.Surface((2 * radius, 2 * radius))  # 空のSurfaceの作成
+        pg.draw.circle(bb_img, (255, 0, 0), (radius, radius), radius)  # 赤い円の描画
+        bb_img.set_colorkey((0, 0, 0))  # 黒部分の透過
+        bb_imgs.append(bb_img)
+        bb_accs.append(scale)
+
+    return bb_imgs, bb_accs
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -66,12 +82,12 @@ def main():
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
 
-    bb_img = pg.Surface((20, 20)) #空のSurfaceの作成
-    pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10)#赤い円の描画
-    bb_img.set_colorkey((0, 0, 0)) #黒部分の透過
-    bb_rct = bb_img.get_rect() #爆弾Rectの取得
-    bb_rct.centerx = random.randint(0, WIDTH)  # 爆弾の初期横座標
-    bb_rct.centery = random.randint(0, HEIGHT)  # 爆弾の初期縦座標
+#2.時間とともに爆弾が拡大，加速する
+    bb_imgs, bb_accs = init_bb_imgs()
+    bb_img = bb_imgs[0]
+    bb_rct = bb_img.get_rect()  # 爆弾Rectの取得
+    bb_rct.centerx = random.randint(10, WIDTH - 10)  # 爆弾の初期横座標
+    bb_rct.centery = random.randint(10, HEIGHT - 10)  # 爆弾の初期縦座標
     vx, vy = +5, +5  # 爆弾の速度
 
     clock = pg.time.Clock()
@@ -108,13 +124,26 @@ def main():
 
         screen.blit(kk_img, kk_rct)
 
-        bb_rct.move_ip(vx, vy)  # 爆弾の移動
+        #2.時間とともに爆弾が拡大，加速する
+        # 500フレームごとに1段階上げ、最後の段階で止める
+        level = min(tmr // 500, len(bb_imgs) - 1)
+        bb_img = bb_imgs[level]
+
+        # 爆弾が大きくなっても、中心位置を引き継ぐ
+        bb_rct = bb_img.get_rect(center=bb_rct.center)
+        bb_rct.clamp_ip(screen.get_rect())
+
+        bb_rct.move_ip(
+            round(vx * bb_accs[level]),
+            round(vy * bb_accs[level]),
+        )  # 爆弾の移動
 
         yoko, tate = check_bound(bb_rct)
         if not yoko:  # 横方向にはみ出ていたら
             vx *= -1  # vxの符号を反転させる
         if not tate:  # 縦方向にはみ出ていたら
             vy *= -1  # vyの符号を反転させる
+        bb_rct.clamp_ip(screen.get_rect())
 
         screen.blit(bb_img, bb_rct)  # 爆弾の描画
 
